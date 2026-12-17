@@ -132,6 +132,19 @@
   margin-top: 20px;
 }
 
+.fieldLabel {
+  display: block;
+  padding: 5px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ticks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .hint {
   display: block;
   margin-top: 4px;
@@ -321,6 +334,28 @@
   }
 }
 
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: flex-end;
+  margin-bottom: 20px;
+}
+
+.typeFilter {
+  width: 320px;
+  max-width: 100%;
+}
+
+// Level with the middle of the box beside it.
+.showRest {
+  margin-bottom: 6px;
+}
+
+.typeList {
+  max-width: 760px;
+}
+
 .taskList {
   @include listReset;
   @include frame;
@@ -355,6 +390,19 @@
 .taskOff {
   .taskText {
     color: $subtext;
+  }
+}
+
+// What the picked employee type doesn't get: crossed out, so it isn't mistaken for a task that's off.
+.taskNotTheirs {
+  background: $wash;
+
+  .taskText {
+    color: $subtext;
+  }
+
+  .name {
+    text-decoration: line-through;
   }
 }
 

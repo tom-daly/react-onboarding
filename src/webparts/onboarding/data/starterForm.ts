@@ -20,6 +20,8 @@ export interface IStarterDraft {
   id?: number;
   person?: IPersonPick;
   manager?: IPersonPick;
+  /** Their employee type, by ID. Undefined for none. */
+  typeId?: number;
   /** Like 2026-10-15. */
   startDate: string;
   archived: boolean;
@@ -31,6 +33,7 @@ export const draftFromStarter = (s: IStarter): IStarterDraft => ({
   id: s.id,
   person: s.person ? { ...s.person } : undefined,
   manager: s.manager ? { ...s.manager } : undefined,
+  typeId: s.typeId,
   startDate: s.startDate,
   archived: s.archived
 });

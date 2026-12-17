@@ -16,13 +16,18 @@ describe('planSetup', () => {
       'Add To do, Doing and Done to Board columns',
       'Board columns: hide it from the site contents and keep it out of search',
 
+      'Make the Employee types list',
+      'Set up the "All types" view',
+      'Add Full-time on-site, Part-time on-site and Remote to Employee types',
+      'Employee types: hide it from the site contents and keep it out of search',
+
       'Make the Onboarding tasks list',
-      'Add 6 columns to Onboarding tasks',
+      'Add 7 columns to Onboarding tasks',
       'Set up the "All tasks" view',
       'Onboarding tasks: hide it from the site contents and keep it out of search',
 
       'Make the New starters list',
-      'Add 4 columns to New starters',
+      'Add 5 columns to New starters',
       'Set up the "All starters" view',
       'New starters: hide it from the site contents and keep it out of search',
 
@@ -36,6 +41,7 @@ describe('planSetup', () => {
       'Make the Onboarding Team group',
       'Let the Onboarding Team change Onboarding sections',
       'Let the Onboarding Team change Board columns',
+      'Let the Onboarding Team change Employee types',
       'Let the Onboarding Team change Onboarding tasks',
       'Let the Onboarding Team change New starters',
       'Let the Onboarding Team change Onboarding progress'
@@ -90,7 +96,7 @@ describe('planSetup', () => {
   });
 
   it('puts old tasks into their sections when it adds the Section column to tasks', () => {
-    const fields = ['TaskDetails', 'TaskOrder', 'TaskLink', 'TaskActive', 'TaskOwners'];
+    const fields = ['TaskDetails', 'TaskOrder', 'TaskLink', 'TaskActive', 'TaskOwners', 'TaskTypes'];
     const steps = planSetup(change(healthy(), 'tasks', { fields }), EVERYONE);
     expect(steps.map(s => s.label)).toEqual(['Add the Section column to Onboarding tasks', 'Put each task in its section']);
   });
@@ -113,7 +119,9 @@ describe('planSetup', () => {
 
   it('makes the group, then lets it in everywhere, when it has gone', () => {
     const steps = planSetup({ ...healthy(), team: { exists: false } }, EVERYONE);
-    expect(steps.map(s => s.kind)).toEqual(['makeGroup', 'teamAccess', 'teamAccess', 'teamAccess', 'teamAccess', 'teamAccess']);
+    expect(steps.map(s => s.kind)).toEqual([
+      'makeGroup', 'teamAccess', 'teamAccess', 'teamAccess', 'teamAccess', 'teamAccess', 'teamAccess'
+    ]);
   });
 
   it('leaves the team alone when the full check didn\'t look at it', () => {

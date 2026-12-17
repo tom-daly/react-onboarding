@@ -28,6 +28,8 @@ export const listWebUrl = (site: ISiteInfo, def: IListDef): string =>
 
 export interface IListState {
   exists: boolean;
+  /** It isn't there, but tasks still have the column pointing at it, so someone deleted it. Only looked for on the employee types. */
+  deleted?: boolean;
   id?: string;
   hidden?: boolean;
   noCrawl?: boolean;
@@ -158,9 +160,17 @@ export function missingChoices(def: IListDef, s: IListState): { name: string; ti
   return out;
 }
 
-/** True when every list exists — enough for staff to use the tool. */
+/**
+ * True when every list staff need exists. Employee types came later, so a
+ * site without that list yet still works: every task is for everyone until a
+ * site owner opens the page and adds it. Not when that list has been deleted:
+ * tasks meant for some types only would then show for everyone.
+ */
 export const allListsExist = (state: ToolState): boolean =>
-  TOOL_LISTS.every(def => state[def.key] && state[def.key].exists);
+  TOOL_LISTS.every(def => {
+    const s = state[def.key];
+    return !!s && (s.exists || (def.key === 'types' && !s.deleted));
+  });
 
 /** The IDs of the lists that exist, for reading and writing rows. */
 export function listIds(state: ToolState): ListIds {

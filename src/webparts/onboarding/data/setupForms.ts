@@ -5,6 +5,7 @@
  */
 import type { IBoardColumn, ISection } from './types';
 import { inOrder } from './checklist';
+import { sameName } from './text';
 import { SECTION_COLOURS } from '../setup/schema';
 import { SETUP_CHECKS } from '../strings/boardSetup';
 
@@ -66,8 +67,6 @@ export const blankColumn = (columns: IBoardColumn[]): IColumnDraft =>
 
 export const draftFromColumn = (c: IBoardColumn): IColumnDraft =>
   ({ id: c.id, name: c.name, finished: c.finished, order: c.order });
-
-const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Why the section form can't save as it is, or undefined if it can. */
 export function checkSection(draft: ISectionDraft, sections: ISection[]): string | undefined {

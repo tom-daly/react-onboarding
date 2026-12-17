@@ -5,10 +5,10 @@ import pageStyles from './Pages.module.scss';
 import type { SPFI } from '../sp';
 import type { ListIds } from '../setup/schema';
 import type { ISiteInfo, IProblem } from '../setup/problems';
-import type { IBoard, IBoardColumn, IStarter, ITask, ITick } from '../data/types';
+import type { IBoard, IBoardColumn, IEmployeeType, IStarter, ITask, ITick } from '../data/types';
 import { Tab, current, rolesFor, tabsFor } from '../data/roles';
 import { isStartersOwn, ownsTask } from '../data/checklist';
-import { addTasks, addTick, loadBoard, saveOrders, saveSection, setArchived, setTickColumn } from '../data/board';
+import { addTasks, addTick, giveTask, loadBoard, saveOrders, saveSection, setArchived, setTickColumn } from '../data/board';
 import { moveRow } from '../data/setupForms';
 import { sampleDrafts, sectionsForSamples } from '../data/samples';
 import { today as todayIs } from '../data/dates';
@@ -22,11 +22,13 @@ import MyTasksPage from './MyTasksPage';
 import StarterTable from './StarterTable';
 import StartersPage from './StartersPage';
 import StarterEditor from './StarterEditor';
-import TasksPage from './TasksPage';
+import TasksPage, { TypeFilter } from './TasksPage';
 import TaskEditor from './TaskEditor';
 import TeamPage from './TeamPage';
 import BoardSetupPage from './BoardSetupPage';
 import SectionEditor from './SectionEditor';
+import TypesPage from './TypesPage';
+import TypeEditor from './TypeEditor';
 import ColumnEditor from './ColumnEditor';
 import DevTools from './DevTools';
 import LoadFailed from './LoadFailed';
@@ -34,6 +36,7 @@ import { LOAD_FAILED, NEEDS_IT, NOTHING_HERE } from '../strings/home';
 import { MY_TEAM_PAGE, STARTER_COLUMNS, STARTER_FORM } from '../strings/starters';
 import { TASKS_PAGE, TASK_FORM } from '../strings/tasks';
 import { BOARD_SETUP } from '../strings/boardSetup';
+import { TYPES } from '../strings/types';
 
 export interface IHomeProps {
   sp: SPFI;
@@ -53,6 +56,7 @@ type View =
   | { page: 'person'; starterId: number; back: Tab }
   | { page: 'starterEditor'; starterId?: number }
   | { page: 'taskEditor'; taskId?: number }
+  | { page: 'typeEditor'; typeId?: number }
   | { page: 'sectionEditor'; sectionId?: number }
   | { page: 'columnEditor'; columnId?: number };
 
@@ -61,6 +65,7 @@ const tabOf = (view: View): Tab =>
   view.page === 'person' ? view.back
     : view.page === 'starterEditor' ? 'starters'
     : view.page === 'taskEditor' ? 'tasks'
+    : view.page === 'typeEditor' ? 'types'
     : view.page === 'sectionEditor' || view.page === 'columnEditor' ? 'setup'
     : view.page;
 
@@ -69,6 +74,7 @@ const pageKey = (view: View | undefined): string =>
   !view ? '' : view.page === 'person' ? `person-${view.starterId}`
     : view.page === 'starterEditor' ? `starter-${String(view.starterId)}`
     : view.page === 'taskEditor' ? `task-${String(view.taskId)}`
+    : view.page === 'typeEditor' ? `type-${String(view.typeId)}`
     : view.page === 'sectionEditor' ? `section-${String(view.sectionId)}`
     : view.page === 'columnEditor' ? `column-${String(view.columnId)}`
     : view.page;
@@ -79,14 +85,21 @@ const pageKey = (view: View | undefined): string =>
  * site owners — the pages for running it. The row of pages along the top only
  * shows when there's more than one.
  */
-const Home: React.FC<IHomeProps> = ({ sp, site, ids, canRun, needsIT, notice }) => {
-  const load = React.useCallback(() => loadBoard(sp, ids), [sp, ids]);
+const Home: React.FC<IHomeProps> = ({ sp, site, ids: allIds, canRun, needsIT, notice }) => {
+  const load = React.useCallback(() => loadBoard(sp, allIds), [sp, allIds]);
   const { data: board, error, setData: setBoard, reload } = useLoad<IBoard>(load);
+  // Saving leaves employee types alone whenever loading had to, even if part of them is there.
+  const hasTypes = !board || board.hasTypes;
+  const ids = React.useMemo<ListIds>(() => (hasTypes ? allIds : { ...allIds, types: undefined }), [allIds, hasTypes]);
   const [chosen, setChosen] = React.useState<View | undefined>();
   const [message, setMessage] = React.useState<INotice | undefined>(
     notice ? { type: MessageBarType.success, text: notice } : undefined);
   const [archiving, setArchiving] = React.useState<number | undefined>();
   const [addingSamples, setAddingSamples] = React.useState(false);
+  // Kept here so it's still picked after changing a task.
+  const [typeFilter, setTypeFilter] = React.useState<TypeFilter>('all');
+  const [showRest, setShowRest] = React.useState(true);
+  const [givingId, setGivingId] = React.useState<number | undefined>();
   const [reordering, setReordering] = React.useState(false);
   const [gearOpen, setGearOpen] = React.useState(false);
   const rootRef = React.useRef<HTMLDivElement>(null);
@@ -95,7 +108,7 @@ const Home: React.FC<IHomeProps> = ({ sp, site, ids, canRun, needsIT, notice }) 
   const today = todayIs();
 
   const roles = board ? rolesFor(board.starters, site.currentUserId, canRun, board.tasks) : undefined;
-  const tabs = roles ? tabsFor(roles) : [];
+  const tabs = roles ? tabsFor(roles, hasTypes) : [];
   // Until someone picks a page, the first one they get.
   const view: View | undefined = chosen || (tabs.length ? { page: tabs[0] } : undefined);
 
@@ -198,6 +211,21 @@ const Home: React.FC<IHomeProps> = ({ sp, site, ids, canRun, needsIT, notice }) 
     }
   };
 
+  /* Gives a task to the employee type picked on the Tasks page. */
+  const give = async (task: ITask, type: IEmployeeType): Promise<void> => {
+    setGivingId(task.id);
+    setMessage(undefined);
+    try {
+      await giveTask(sp, ids, task.id, type.id);
+      await reload();
+      setMessage({ type: MessageBarType.success, text: TYPES.given(task.title, type.name) });
+    } catch (e) {
+      setMessage({ type: MessageBarType.error, text: TYPES.giveFailed(task.title, explain(e)) });
+    } finally {
+      setGivingId(undefined);
+    }
+  };
+
   const addSamples = async (): Promise<void> => {
     setAddingSamples(true);
     setMessage(undefined);
@@ -275,9 +303,23 @@ const Home: React.FC<IHomeProps> = ({ sp, site, ids, canRun, needsIT, notice }) 
       case 'tasks':
         return (
           <TasksPage
-            tasks={b.tasks} sections={b.sections} addingSamples={addingSamples}
+            board={b} filter={typeFilter} onFilter={setTypeFilter} showRest={showRest} onShowRest={setShowRest}
+            addingSamples={addingSamples}
             onEdit={t => show({ page: 'taskEditor', taskId: t ? t.id : undefined })}
+            givingId={givingId}
+            onGive={(task, type) => { give(task, type).catch(() => undefined); }}
             onAddSamples={() => { addSamples().catch(() => undefined); }}
+          />
+        );
+      case 'types':
+        return (
+          <TypesPage
+            board={b}
+            onEdit={t => show({ page: 'typeEditor', typeId: t ? t.id : undefined })}
+            onSeeTasks={t => {
+              setTypeFilter(t.id);
+              show({ page: 'tasks' });
+            }}
           />
         );
       case 'setup':
@@ -316,10 +358,27 @@ const Home: React.FC<IHomeProps> = ({ sp, site, ids, canRun, needsIT, notice }) 
       case 'taskEditor':
         return (
           <TaskEditor
-            sp={sp} ids={ids} tasks={b.tasks} sections={b.sections} taskId={v.taskId}
-            onSaved={(title, added) => savedThen({ page: 'tasks' }, added ? TASK_FORM.added(title) : TASK_FORM.saved(title))}
+            sp={sp} ids={ids} tasks={b.tasks} sections={b.sections} types={b.types} taskId={v.taskId}
+            onSaved={(title, added, typeIds) => {
+              // If the filter would hide the task just saved, show it crossed out instead, so it doesn't look lost.
+              if (typeIds.length && typeFilter !== 'all' && (typeFilter === 'none' || typeIds.indexOf(typeFilter) < 0)) {
+                setShowRest(true);
+              }
+              savedThen({ page: 'tasks' }, added ? TASK_FORM.added(title) : TASK_FORM.saved(title));
+            }}
             onDeleted={title => savedThen({ page: 'tasks' }, TASK_FORM.deleted(title))}
             onCancel={() => show({ page: 'tasks' })}
+          />
+        );
+      case 'typeEditor':
+        return (
+          <TypeEditor
+            sp={sp} ids={ids} board={b} typeId={v.typeId}
+            onSaved={text => savedThen({ page: 'types' }, text)}
+            onDeleteEnded={note => {
+              reload().then(() => { if (note) setMessage(note); }).catch(() => undefined);
+            }}
+            onCancel={() => show({ page: 'types' })}
           />
         );
       case 'sectionEditor':
@@ -352,7 +411,7 @@ const Home: React.FC<IHomeProps> = ({ sp, site, ids, canRun, needsIT, notice }) 
 
       {site.devTools && board && (
         <DevTools
-          sp={sp} ids={ids} board={board} userId={site.currentUserId}
+          sp={sp} ids={allIds} board={board} userId={site.currentUserId}
           open={gearOpen} onClose={() => setGearOpen(false)}
           onChanged={async text => {
             await reload();

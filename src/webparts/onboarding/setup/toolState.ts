@@ -26,9 +26,17 @@ export async function readToolState(sp: SPFI, site: ISiteInfo, detail: boolean):
       : detail ? await readList(sp.web.lists.getById(id), def, id)
       : { exists: true, id };
   }));
-  if (!detail) return state;
+  const lists: ToolState = state.types.exists || !state.tasks.id ? state
+    : { ...state, types: { exists: false, deleted: await pointsAtTypes(sp.web.lists.getById(state.tasks.id)) } };
+  if (!detail) return lists;
 
-  return { ...state, team: await readGroup(sp) };
+  return { ...lists, team: await readGroup(sp) };
+}
+
+/* Whether tasks have the employee types column, which is only added once that list has been made. */
+async function pointsAtTypes(tasks: IList): Promise<boolean> {
+  const found = await tasks.fields.filter("InternalName eq 'TaskTypes'").select('InternalName')();
+  return found.length > 0;
 }
 
 async function readList(list: IList, def: IListDef, id: string): Promise<IListState> {

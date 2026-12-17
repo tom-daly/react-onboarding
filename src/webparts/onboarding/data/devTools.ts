@@ -10,13 +10,13 @@ import type { IBoard, IBoardColumn, ITask } from './types';
 import type { IStarterDraft } from './starterForm';
 import { listOf } from './lists';
 import { addTasks, addTick, saveStarter } from './board';
-import { groupBySection, inOrder } from './checklist';
+import { groupBySection, inOrder, isFor } from './checklist';
 import { sampleDrafts } from './samples';
 
 export type OnProgress = (done: number, total: number) => void;
 
 /* Ticks first, then what they point at, so nothing is left pointing at a row that's gone. */
-const CLEAR_ORDER: ListKey[] = ['progress', 'starters', 'tasks', 'columns', 'sections'];
+const CLEAR_ORDER: ListKey[] = ['progress', 'starters', 'tasks', 'types', 'columns', 'sections'];
 
 /** Sends every row of every onboarding list to the site's recycle bin. The lists themselves stay. */
 export async function clearAll(sp: SPFI, ids: ListIds, onProgress: OnProgress): Promise<number> {
@@ -60,6 +60,10 @@ export async function fillStarting(sp: SPFI, ids: ListIds, board: IBoard, youId:
     for (const row of rows) await list.items.add(row);
     filled.columns = rows.length;
   }
+  if (!board.types.length) {
+    const list = listOf(sp, ids, 'types');
+    for (const row of listDef('types').starterRows || []) await list.items.add(row);
+  }
   if (!board.tasks.length) {
     const drafts = sampleDrafts(sections, { id: youId, name: '', email: '' });
     await addTasks(sp, ids, drafts);
@@ -91,7 +95,7 @@ export async function makeSampleStarter(
   const id = await saveStarter(sp, ids, draft);
   const starter = { id, name: draft.person ? draft.person.name : '', startDate: draft.startDate, archived: false };
   const first = inOrder(board.columns)[0];
-  const tasks = groupBySection(board.tasks.filter(t => t.active), board.sections)
+  const tasks = groupBySection(board.tasks.filter(t => t.active && isFor(t, draft.typeId, board.types)), board.sections)
     .reduce<ITask[]>((all, g) => all.concat(g.tasks), []);
   let moved = 0;
   for (const { task, column } of spreadAcross(tasks, board.columns)) {

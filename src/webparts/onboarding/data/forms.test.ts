@@ -85,7 +85,8 @@ describe('checkTask', () => {
       TaskOrder: 7,
       TaskLink: 'https://x.example',
       TaskActive: true,
-      TaskOwnersId: [12, 13]
+      TaskOwnersId: [12, 13],
+      TaskTypesId: []
     });
   });
 

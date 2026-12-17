@@ -7,6 +7,7 @@ import { MY_TEAM_PAGE, STARTERS_PAGE } from './starters';
 import { TASKS_PAGE } from './tasks';
 import { CHECKLIST, MY_TASKS } from './checklist';
 import { BOARD_SETUP } from './boardSetup';
+import { TYPES } from './types';
 
 // The row of pages along the top. Shown when someone gets more than one.
 export const NAV = {
@@ -18,6 +19,7 @@ export const NAV = {
     myTeam: MY_TEAM_PAGE.title,
     starters: STARTERS_PAGE.title,
     tasks: TASKS_PAGE.title,
+    types: TYPES.title,
     setup: BOARD_SETUP.title,
     team: 'Team'
   } as Record<Tab, string>

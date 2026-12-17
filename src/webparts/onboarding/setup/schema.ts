@@ -11,7 +11,7 @@
  */
 import { SETUP_ERRORS } from '../strings/setup';
 
-export type ListKey = 'sections' | 'columns' | 'tasks' | 'starters' | 'progress';
+export type ListKey = 'sections' | 'columns' | 'types' | 'tasks' | 'starters' | 'progress';
 
 /**
  * Who can do what in a list.
@@ -31,6 +31,7 @@ export type ListIds = Partial<Record<ListKey, string>>;
 const TITLES: Record<ListKey, string> = {
   sections: 'Onboarding sections',
   columns: 'Board columns',
+  types: 'Employee types',
   tasks: 'Onboarding tasks',
   starters: 'New starters',
   progress: 'Onboarding progress'
@@ -137,8 +138,8 @@ function choice(name: string, title: string, choices: string[], byDefault: strin
 
 /* A lookup has to name the list it points at by its ID, which only exists once
    that list has been made — so its XML is built at install time. */
-function lookup(name: string, title: string, to: ListKey, o: IFieldOptions = {}): IFieldDef {
-  const base = field(name, title, 'Lookup', '', '', o);
+function lookup(name: string, title: string, to: ListKey, o: IFieldOptions = {}, many = false): IFieldDef {
+  const base = field(name, title, many ? 'LookupMulti' : 'Lookup', many ? ' Mult="TRUE"' : '', '', o);
   return {
     ...base,
     xml: (ids) => {
@@ -148,6 +149,10 @@ function lookup(name: string, title: string, to: ListKey, o: IFieldOptions = {})
     }
   };
 }
+
+/* Any number of rows from another list. */
+const lookups = (name: string, title: string, to: ListKey, o: IFieldOptions = {}): IFieldDef =>
+  lookup(name, title, to, o, true);
 
 /* ------------------------------------------------------------------ lists */
 
@@ -171,6 +176,9 @@ export const STARTER_COLUMNS = [
   { name: 'Doing', finished: false },
   { name: 'Done', finished: true }
 ];
+
+/** The employee types a new site starts with. A task can be for some of them only. */
+export const STARTER_TYPES = ['Full-time on-site', 'Part-time on-site', 'Remote'];
 
 /** The SharePoint group whose people run onboarding. Site owners add and remove them from the Team page. */
 export const TEAM_GROUP = 'Onboarding Team';
@@ -237,6 +245,27 @@ export const TOOL_LISTS: IListDef[] = [
     starterRows: STARTER_COLUMNS.map((x, i) => ({ Title: x.name, ColumnOrder: i + 1, ColumnFinished: x.finished }))
   },
   {
+    key: 'types',
+    urlName: 'OnboardingTypes',
+    title: TITLES.types,
+    description: 'The kinds of new starter, like Remote or Full-time on-site. A task can be for some of them only. ' +
+      'One row per type.',
+    titleColumn: 'Type',
+    hidden: true,
+    searchable: false,
+    keepVersions: true,
+    access: 'site',
+    team: true,
+    fields: [],
+    views: [{
+      title: 'All types',
+      fields: ['LinkTitle'],
+      query: '<OrderBy><FieldRef Name="Title" /></OrderBy>',
+      rowLimit: 100
+    }],
+    starterRows: STARTER_TYPES.map(name => ({ Title: name }))
+  },
+  {
     key: 'tasks',
     urlName: 'OnboardingTasks',
     title: TITLES.tasks,
@@ -256,11 +285,14 @@ export const TOOL_LISTS: IListDef[] = [
       yesNo('TaskActive', 'Active', true, { hint: 'Turn off to take it off the checklist without deleting it.' }),
       people('TaskOwners', 'Owners', {
         hint: 'Who does it for each new starter, like someone in IT. Empty for the new starter to do it themselves.'
+      }),
+      lookups('TaskTypes', 'Employee types', 'types', {
+        hint: 'Which employee types get it. Empty for every new starter.'
       })
     ],
     views: [{
       title: 'All tasks',
-      fields: ['LinkTitle', 'TaskSection', 'TaskOrder', 'TaskOwners', 'TaskLink', 'TaskActive'],
+      fields: ['LinkTitle', 'TaskSection', 'TaskOrder', 'TaskOwners', 'TaskTypes', 'TaskLink', 'TaskActive'],
       query: '<OrderBy><FieldRef Name="TaskOrder" /><FieldRef Name="Title" /></OrderBy>',
       rowLimit: 100
     }]
@@ -279,13 +311,16 @@ export const TOOL_LISTS: IListDef[] = [
     fields: [
       person('StarterPerson', 'Person', { required: true }),
       person('StarterManager', 'Manager'),
+      lookup('StarterType', 'Employee type', 'types', {
+        hint: 'Which kind of new starter they are. They get the tasks for that type, and the tasks for everyone.'
+      }),
       // Days are kept as text like 2026-10-15, so one never moves a day for someone in another time zone.
       text('StartDate', 'Start date', 10, { hint: 'Their first day, written like 2026-10-15.' }),
       yesNo('StarterArchived', 'Archived', false, { hint: 'Turn on to take them off the onboarding page.' })
     ],
     views: [{
       title: 'All starters',
-      fields: ['LinkTitle', 'StarterPerson', 'StarterManager', 'StartDate', 'StarterArchived'],
+      fields: ['LinkTitle', 'StarterPerson', 'StarterManager', 'StarterType', 'StartDate', 'StarterArchived'],
       query: '<OrderBy><FieldRef Name="StartDate" Ascending="FALSE" /></OrderBy>',
       rowLimit: 100
     }]

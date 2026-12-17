@@ -3,9 +3,8 @@ import type { ISection } from './types';
 import type { IPersonPick } from './starterForm';
 import type { ISectionDraft } from './setupForms';
 import { STARTER_SECTIONS } from '../setup/schema';
+import { sameName } from './text';
 import { SAMPLE_TASKS } from '../strings/samples';
-
-const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
  * The starting sections the starter set needs that the site doesn't have,
@@ -39,7 +38,8 @@ export function sampleDrafts(sections: ISection[], you?: IPersonPick): ITaskDraf
       order: String(counts[s.when]),
       link: s.link,
       active: true,
-      owners: s.byYou && you ? [{ ...you }] : []
+      owners: s.byYou && you ? [{ ...you }] : [],
+      typeIds: []
     };
   });
 }

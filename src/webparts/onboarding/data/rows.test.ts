@@ -4,7 +4,7 @@ import { inWords } from './text';
 describe('reading rows', () => {
   it('reads a task, taking an empty Active as on', () => {
     expect(taskFromRow({ Id: 4, Title: ' Read it ', TaskSectionId: 2, TaskOrder: 2, TaskLink: null }))
-      .toEqual({ id: 4, title: 'Read it', details: '', sectionId: 2, order: 2, link: '', active: true, owners: [] });
+      .toEqual({ id: 4, title: 'Read it', details: '', sectionId: 2, order: 2, link: '', active: true, owners: [], typeIds: [] });
     expect(taskFromRow({ Id: 4, TaskSectionId: null }).sectionId).toBeUndefined();
     expect(taskFromRow({ Id: 4, TaskActive: false }).active).toBe(false);
   });

@@ -43,6 +43,7 @@ const StarterTable: React.FC<IStarterTableProps> = ({
         {starters.map(s => {
           const p = progressFor(s, board, today);
           const stage = stageOf(s, p, today);
+          const type = board.types.filter(t => t.id === s.typeId)[0];
           return (
             <tr key={s.id}>
               <td className={styles.nameCell}>
@@ -53,6 +54,7 @@ const StarterTable: React.FC<IStarterTableProps> = ({
                   {s.name}
                 </button>
                 {s.person && s.person.email && <div className={styles.small}>{s.person.email}</div>}
+                {type && <div className={styles.small}>{type.name}</div>}
               </td>
               {showManager && <td>{s.manager ? s.manager.name : COMMON.none}</td>}
               <td>{dayText(s.startDate) || COMMON.none}</td>

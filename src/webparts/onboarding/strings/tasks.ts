@@ -41,6 +41,10 @@ export const TASK_FORM = {
   owners: 'Done by',
   ownersHint: 'Leave empty for the new starter to do it themselves. Pick people, like someone in IT, to make it ' +
     'their job for every new starter. They see it on their own My tasks page, and the new starter doesn\'t see it.',
+  types: 'Who gets it',
+  everyone: 'Every new starter',
+  typesHint: 'Tick one or more employee types to give it to those new starters only. Every new starter includes ' +
+    'any types you add later, and so does ticking them all.',
   details: 'Details',
   detailsHint: 'Anything that helps: where to go, who to ask, how long it takes.',
   section: 'Section',

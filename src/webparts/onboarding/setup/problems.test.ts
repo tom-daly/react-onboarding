@@ -9,16 +9,27 @@ describe('findProblems', () => {
 
   it('says every list and the Onboarding Team are still to make on an empty site, and that the owner can do it', () => {
     const problems = findProblems(empty(), EVERYONE);
-    expect(problems.map(p => p.list)).toEqual(['sections', 'columns', 'tasks', 'starters', 'progress', undefined]);
-    expect(problems[5].text).toBe('The Onboarding Team group hasn\'t been made yet.');
+    expect(problems.map(p => p.list)).toEqual(['sections', 'columns', 'types', 'tasks', 'starters', 'progress', undefined]);
+    expect(problems[6].text).toBe('The Onboarding Team group hasn\'t been made yet.');
     expect(problems.every(p => p.fixable)).toBe(true);
     expect(allListsExist(empty())).toBe(false);
+  });
+
+  it('keeps staff in on a site updated from before employee types, but tells the owner to add them', () => {
+    const state = change(healthy(), 'types', { exists: false, id: undefined });
+    expect(allListsExist(state)).toBe(true);
+    expect(findProblems(state, EVERYONE).map(p => p.text)).toEqual(['Employee types hasn\'t been made yet.']);
+  });
+
+  it('keeps staff out when the employee types list was deleted, so nobody gets tasks meant for others', () => {
+    const state = change(healthy(), 'types', { exists: false, id: undefined, deleted: true });
+    expect(allListsExist(state)).toBe(false);
   });
 
   it('names a missing column by the name people see', () => {
     const state = change(healthy(), 'starters', { fields: ['Title', 'StarterPerson'] });
     const [first] = findProblems(state, EVERYONE);
-    expect(first.text).toBe('New starters is missing 3 columns: Manager, Start date, Archived.');
+    expect(first.text).toBe('New starters is missing 4 columns: Manager, Employee type, Start date, Archived.');
     expect(first.fixable).toBe(true);
   });
 
@@ -84,6 +95,8 @@ describe('findProblems', () => {
 describe('listIds', () => {
   it('keeps the IDs of the lists that are there', () => {
     const state = change(healthy(), 'progress', { exists: false, id: undefined });
-    expect(listIds(state)).toEqual({ sections: 'sections', columns: 'columns', tasks: 'tasks', starters: 'starters' });
+    expect(listIds(state)).toEqual({
+      sections: 'sections', columns: 'columns', types: 'types', tasks: 'tasks', starters: 'starters'
+    });
   });
 });

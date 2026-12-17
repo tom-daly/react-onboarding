@@ -111,7 +111,7 @@ const SectionEditor: React.FC<ISectionEditorProps> = ({ sp, ids, board, sectionI
         />
         <span className={pageStyles.hint}>{SECTION_FORM.beforeHint}</span>
         <div>
-          <span className={styles.label} id="section-colour">{SECTION_FORM.colour}</span>
+          <span className={pageStyles.fieldLabel} id="section-colour">{SECTION_FORM.colour}</span>
           <div className={styles.colours} role="radiogroup" aria-labelledby="section-colour">
             {colours.map(c => (
               <button

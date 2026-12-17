@@ -1,4 +1,4 @@
-import type { IBoard, IBoardColumn, ISection, IStarter, ITask, ITick } from '../types';
+import type { IBoard, IBoardColumn, IEmployeeType, ISection, IStarter, ITask, ITick } from '../types';
 
 /* The three sections a new site starts with. */
 export const DAY: ISection = { id: 1, name: 'First day', days: 0, before: false, colour: 'Teal', order: 1 };
@@ -12,13 +12,18 @@ export const DOING: IBoardColumn = { id: 52, name: 'Doing', order: 2, finished: 
 export const DONE: IBoardColumn = { id: 53, name: 'Done', order: 3, finished: true };
 export const COLUMNS = [TODO, DOING, DONE];
 
+/* Two employee types. Nothing in the small checklist is only for either. */
+export const REMOTE: IEmployeeType = { id: 71, name: 'Remote' };
+export const ONSITE: IEmployeeType = { id: 72, name: 'On-site' };
+export const TYPES = [REMOTE, ONSITE];
+
 /* A small checklist: two tasks on the first day, one in the first week, one in the first month, one switched off. */
 export const TASKS: ITask[] = [
-  { id: 1, title: 'Collect your laptop', details: '', sectionId: 1, order: 1, link: '', active: true, owners: [] },
-  { id: 2, title: 'Meet your manager', details: '', sectionId: 1, order: 2, link: '', active: true, owners: [] },
-  { id: 3, title: 'Read the handbook', details: '', sectionId: 2, order: 1, link: '', active: true, owners: [] },
-  { id: 4, title: 'Agree your goals', details: '', sectionId: 3, order: 1, link: '', active: true, owners: [] },
-  { id: 5, title: 'Old task', details: '', sectionId: 1, order: 3, link: '', active: false, owners: [] }
+  { id: 1, title: 'Collect your laptop', details: '', sectionId: 1, order: 1, link: '', active: true, owners: [], typeIds: [] },
+  { id: 2, title: 'Meet your manager', details: '', sectionId: 1, order: 2, link: '', active: true, owners: [], typeIds: [] },
+  { id: 3, title: 'Read the handbook', details: '', sectionId: 2, order: 1, link: '', active: true, owners: [], typeIds: [] },
+  { id: 4, title: 'Agree your goals', details: '', sectionId: 3, order: 1, link: '', active: true, owners: [], typeIds: [] },
+  { id: 5, title: 'Old task', details: '', sectionId: 1, order: 3, link: '', active: false, owners: [], typeIds: [] }
 ];
 
 export const MEGAN = { id: 11, name: 'Megan Bowen', email: 'megan@example.com' };
@@ -39,4 +44,4 @@ export const tick = (id: number, starterId: number, taskId: number, column: IBoa
 
 /* Everything loaded, with these ticks. */
 export const board = (ticks: ITick[] = [], patch: Partial<IBoard> = {}): IBoard =>
-  ({ sections: SECTIONS, columns: COLUMNS, tasks: TASKS, starters: [megan(), lee()], ticks, ...patch });
+  ({ sections: SECTIONS, columns: COLUMNS, types: TYPES, hasTypes: true, tasks: TASKS, starters: [megan(), lee()], ticks, ...patch });

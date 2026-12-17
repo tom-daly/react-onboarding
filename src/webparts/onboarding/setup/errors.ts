@@ -14,6 +14,9 @@ export const isDenied = (e: unknown): boolean => {
   return s === 401 || s === 403;
 };
 
+/** SharePoint couldn't make sense of the request (400), like one asking for a column that isn't there. */
+export const isBadRequest = (e: unknown): boolean => statusOf(e) === 400;
+
 /** SharePoint refused a write because someone else saved the row first (412). */
 export const isConflict = (e: unknown): boolean => statusOf(e) === 412;
 

@@ -7,7 +7,7 @@
 import type { IStarter, ITask } from './types';
 
 /** The pages along the top, in the order they show. */
-export type Tab = 'mine' | 'myTasks' | 'myTeam' | 'starters' | 'tasks' | 'setup' | 'team';
+export type Tab = 'mine' | 'myTasks' | 'myTeam' | 'starters' | 'tasks' | 'types' | 'setup' | 'team';
 
 export interface IRoles {
   /** Their own new starter row, when they have one that isn't archived. */
@@ -38,12 +38,19 @@ export function rolesFor(starters: IStarter[], userId: number, canRun: boolean, 
   };
 }
 
-/** The pages this person gets. Empty means there's nothing here for them. */
-export function tabsFor(roles: IRoles): Tab[] {
+/**
+ * The pages this person gets. Empty means there's nothing here for them.
+ * Employee types only shows once the site can hold them.
+ */
+export function tabsFor(roles: IRoles, hasTypes: boolean): Tab[] {
   const tabs: Tab[] = [];
   if (roles.me) tabs.push('mine');
   if (roles.hasJobs) tabs.push('myTasks');
   if (roles.myTeam.length) tabs.push('myTeam');
-  if (roles.canRun) tabs.push('starters', 'tasks', 'setup', 'team');
+  if (roles.canRun) {
+    tabs.push('starters', 'tasks');
+    if (hasTypes) tabs.push('types');
+    tabs.push('setup', 'team');
+  }
   return tabs;
 }

@@ -1,11 +1,14 @@
 import * as React from 'react';
-import { DatePicker, DefaultButton, MessageBar, MessageBarType, PrimaryButton, Toggle } from '@fluentui/react';
+import {
+  DatePicker, DefaultButton, Dropdown, IDropdownOption, MessageBar, MessageBarType, PrimaryButton, Toggle
+} from '@fluentui/react';
 import styles from './Pages.module.scss';
 import type { SPFI } from '../sp';
 import type { ListIds } from '../setup/schema';
 import type { IBoard } from '../data/types';
 import { IStarterDraft, blankStarter, checkStarter, draftFromStarter } from '../data/starterForm';
 import { saveStarter } from '../data/board';
+import { typesInOrder } from '../data/checklist';
 import { dayText, fromIsoDate, isoDate } from '../data/dates';
 import { explain } from '../setup/errors';
 import { COMMON } from '../strings/common';
@@ -30,12 +33,23 @@ export interface IStarterEditorProps {
 const StarterEditor: React.FC<IStarterEditorProps> = ({ sp, ids, board, today, starterId, onSaved, onCancel }) => {
   const existing = starterId === undefined ? undefined : board.starters.filter(s => s.id === starterId)[0];
   const [draft, setDraft] = React.useState<IStarterDraft>(
-    () => (existing ? draftFromStarter(existing) : blankStarter(today)));
+    () => {
+      if (!existing) return blankStarter(today);
+      const known = board.types.some(t => t.id === existing.typeId);
+      return draftFromStarter(known ? existing : { ...existing, typeId: undefined });
+    });
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState<string | undefined>();
   const alive = React.useRef(true);
 
   React.useEffect(() => () => { alive.current = false; }, []);
+
+  // Every employee type, then none. Someone whose type was taken away shows as none.
+  const NONE = 'none';
+  const types = typesInOrder(board.types);
+  const hasType = types.some(t => t.id === draft.typeId);
+  const typeOptions: IDropdownOption[] = types.map(t => ({ key: String(t.id), text: t.name }))
+    .concat([{ key: NONE, text: STARTER_FORM.noType }]);
 
   const change = (patch: Partial<IStarterDraft>): void => {
     setDraft(d => ({ ...d, ...patch }));
@@ -81,6 +95,14 @@ const StarterEditor: React.FC<IStarterEditorProps> = ({ sp, ids, board, today, s
           sp={sp} label={STARTER_FORM.manager} hint={STARTER_FORM.managerHint}
           value={draft.manager} onChange={manager => change({ manager })} disabled={saving}
         />
+        {types.length > 0 && (
+          <Dropdown
+            label={STARTER_FORM.type} options={typeOptions} disabled={saving}
+            selectedKey={hasType ? String(draft.typeId) : NONE}
+            onChange={(e, o) => { if (o) change({ typeId: o.key === NONE ? undefined : Number(o.key) }); }}
+          />
+        )}
+        {types.length > 0 && <span className={styles.hint}>{STARTER_FORM.typeHint}</span>}
         <DatePicker
           label={STARTER_FORM.startDate}
           isRequired

@@ -3,6 +3,7 @@ import { SECTION_COLOURS, STARTER_COLUMNS, STARTER_SECTIONS, TOOL_LISTS, xmlEsca
 const IDS = {
   sections: 'aaaaaaaa-2222-3333-4444-555555555555',
   columns: 'bbbbbbbb-2222-3333-4444-555555555555',
+  types: 'cccccccc-2222-3333-4444-555555555555',
   tasks: '11111111-2222-3333-4444-555555555555',
   starters: '66666666-7777-8888-9999-000000000000'
 };
@@ -89,6 +90,18 @@ describe('the list definitions', () => {
   it('point each task at its section, and each tick at its board column', () => {
     expect(listDef('tasks').fields.find(f => f.name === 'TaskSection')?.xml(IDS)).toContain(`List="{${IDS.sections}}"`);
     expect(listDef('progress').fields.find(f => f.name === 'ProgressColumn')?.xml(IDS)).toContain(`List="{${IDS.columns}}"`);
+  });
+
+  it('let a task be for any number of employee types, and a new starter have one', () => {
+    const order = TOOL_LISTS.map(def => def.key);
+    expect(order.indexOf('types')).toBeLessThan(order.indexOf('tasks'));
+    const many = listDef('tasks').fields.find(f => f.name === 'TaskTypes')?.xml(IDS) || '';
+    expect(many).toContain('Type="LookupMulti"');
+    expect(many).toContain('Mult="TRUE"');
+    expect(many).toContain(`List="{${IDS.types}}"`);
+    const one = listDef('starters').fields.find(f => f.name === 'StarterType')?.xml(IDS) || '';
+    expect(one).toContain('Type="Lookup"');
+    expect(one).toContain(`List="{${IDS.types}}"`);
   });
 
   it('let staff add to the progress list only, and the team change every list', () => {

@@ -4,7 +4,7 @@
  * late. Plain logic, nothing that talks to the site, so it can be tested on
  * its own.
  */
-import type { IBoard, IBoardColumn, ISection, IStarter, ITask, ITick } from './types';
+import type { IBoard, IBoardColumn, IEmployeeType, ISection, IStarter, ITask, ITick } from './types';
 import { fromIsoDate, isoDate } from './dates';
 
 export interface IChecklistItem {
@@ -68,6 +68,24 @@ export const isStartersOwn = (task: ITask): boolean => task.owners.length === 0;
 /** The person is one of the task's owners. */
 export const ownsTask = (task: ITask, userId: number): boolean => task.owners.some(o => o.id === userId);
 
+/** Employee types by name, then by when they were made. */
+export function typesInOrder(types: IEmployeeType[]): IEmployeeType[] {
+  return types.slice().sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id);
+}
+
+/** The employee types a task is only for, of those still there. Empty means it's for every new starter. */
+export const typesOf = (task: ITask, types: IEmployeeType[]): IEmployeeType[] =>
+  typesInOrder(types.filter(t => task.typeIds.indexOf(t.id) > -1));
+
+/**
+ * Whether someone of an employee type gets a task: it's for everyone, or for
+ * their type. Someone with no type gets only the tasks for everyone.
+ */
+export function isFor(task: ITask, typeId: number | undefined, types: IEmployeeType[]): boolean {
+  const only = typesOf(task, types);
+  return only.length === 0 || only.some(t => t.id === typeId);
+}
+
 /**
  * Which tasks a board shows: only what the new starter does themselves, for
  * their own board, or everything done for them, for those following along.
@@ -111,8 +129,8 @@ export function columnOf(tick: ITick | undefined, columns: IBoardColumn[]): IBoa
 }
 
 /**
- * The new starter's checklist as it stands today. Only active tasks are on it:
- * every one for `all`, or only their own for `own`.
+ * The new starter's checklist as it stands today. Only active tasks for their
+ * employee type are on it: every one for `all`, or only their own for `own`.
  */
 export function checklistFor(starter: IStarter, board: IBoard, today: string, whose: Whose = 'all'): IChecklist {
   const mine = board.ticks.filter(t => t.starterId === starter.id);
@@ -120,7 +138,8 @@ export function checklistFor(starter: IStarter, board: IBoard, today: string, wh
   let total = 0;
   let overdue = 0;
   let place = 0;
-  const shown = board.tasks.filter(t => t.active && (whose === 'all' || isStartersOwn(t)));
+  const shown = board.tasks.filter(t =>
+    t.active && isFor(t, starter.typeId, board.types) && (whose === 'all' || isStartersOwn(t)));
   const groups = groupBySection(shown, board.sections).map((g): IChecklistGroup => {
     const due = dueDay(starter.startDate, g.section);
     const items = g.tasks.map((task): IChecklistItem => {

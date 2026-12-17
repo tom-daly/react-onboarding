@@ -30,6 +30,22 @@ export const TOOL_OPENING = {
   setUpNotice: 'Onboarding is set up. Next, add the tasks every new starter does.'
 };
 
+// What each list is for and who can see it, in the words a site owner needs.
+const WHO_SEES: Record<ListKey, string> = {
+  sections: 'The parts of the checklist, like First day, with when each is due. Staff can look; site owners ' +
+    'and the Onboarding Team change them. Hidden from the site contents.',
+  columns: 'The columns on every new starter\'s board, like To do and Done. Staff can look; site owners and ' +
+    'the Onboarding Team change them. Hidden from the site contents.',
+  types: 'The kinds of new starter, like Remote, so a task can be for some of them only. Staff can look; site ' +
+    'owners and the Onboarding Team change them. Hidden from the site contents.',
+  tasks: 'The checklist every new starter works through. Staff can look; site owners and the Onboarding Team ' +
+    'change it. Hidden from the site contents.',
+  starters: 'Who is starting, their manager and their first day. Staff can look; site owners and the ' +
+    'Onboarding Team add people. Hidden from the site contents.',
+  progress: 'A row for each task someone has moved on their board. Everyone can see these, so managers can ' +
+    'follow along, but each person can only change their own. Hidden from the site contents.'
+};
+
 // The site owner's setup screen, the first time and when something needs fixing.
 export const SETUP_SCREEN = {
   // First time: heading and button.
@@ -38,19 +54,7 @@ export const SETUP_SCREEN = {
   firstIntro: (listCount: number): string =>
     `This makes ${listCount} lists and an Onboarding Team group on this site, and decides who can see what. ` +
     'It only needs doing once.',
-  // What each list is for and who can see it, in the words a site owner needs.
-  whoSees: {
-    sections: 'The parts of the checklist, like First day, with when each is due. Staff can look; site owners ' +
-      'and the Onboarding Team change them. Hidden from the site contents.',
-    columns: 'The columns on every new starter\'s board, like To do and Done. Staff can look; site owners and ' +
-      'the Onboarding Team change them. Hidden from the site contents.',
-    tasks: 'The checklist every new starter works through. Staff can look; site owners and the Onboarding Team ' +
-      'change it. Hidden from the site contents.',
-    starters: 'Who is starting, their manager and their first day. Staff can look; site owners and the ' +
-      'Onboarding Team add people. Hidden from the site contents.',
-    progress: 'A row for each task someone has moved on their board. Everyone can see these, so managers can ' +
-      'follow along, but each person can only change their own. Hidden from the site contents.'
-  } as Record<ListKey, string>,
+  whoSees: WHO_SEES,
   // The group setup makes, said the same way as the lists.
   teamTerm: 'Onboarding Team',
   teamSay: 'The people who run onboarding day to day: they add new starters and change the checklist. ' +

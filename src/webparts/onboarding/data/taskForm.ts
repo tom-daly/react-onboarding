@@ -19,6 +19,8 @@ export interface ITaskDraft {
   active: boolean;
   /** Who does it for each new starter. Empty for the new starter themselves. */
   owners: IPersonPick[];
+  /** The employee types that get it, by ID. Empty for every new starter. */
+  typeIds: number[];
 }
 
 /** One more than the highest order number in that section, so a new task goes at the end. */
@@ -34,7 +36,8 @@ export const blankTask = (tasks: ITask[], sectionId?: number): ITaskDraft => ({
   order: String(nextOrder(tasks, sectionId)),
   link: '',
   active: true,
-  owners: []
+  owners: [],
+  typeIds: []
 });
 
 export const draftFromTask = (t: ITask): ITaskDraft => ({
@@ -45,8 +48,17 @@ export const draftFromTask = (t: ITask): ITaskDraft => ({
   order: String(t.order),
   link: t.link,
   active: t.active,
-  owners: t.owners.map(o => ({ ...o }))
+  owners: t.owners.map(o => ({ ...o })),
+  typeIds: t.typeIds.slice()
 });
+
+/**
+ * The employee types just picked for a task, or none, meaning everyone, once
+ * that's every type there is, so types added later get it too. Not when
+ * there's only one type: then picking it does mean only them.
+ */
+export const orEveryone = (picked: number[], all: number[]): number[] =>
+  (all.length > 1 && all.every(id => picked.indexOf(id) > -1) ? [] : picked);
 
 /** A web address someone can open: starts with http:// or https://. */
 export const isWebAddress = (v: string): boolean => /^https?:\/\/\S+$/i.test(v.trim());
@@ -69,7 +81,8 @@ export const rowFromDraft = (draft: ITaskDraft, ownerIds: number[]): Record<stri
   TaskOrder: Number(draft.order.trim()),
   TaskLink: draft.link.trim(),
   TaskActive: draft.active,
-  TaskOwnersId: ownerIds
+  TaskOwnersId: ownerIds,
+  TaskTypesId: draft.typeIds
 });
 
 /** The task's own words for one new starter: {{onboardee}} becomes their name. */

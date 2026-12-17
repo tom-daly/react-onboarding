@@ -1,14 +1,14 @@
 import * as React from 'react';
 import {
-  DefaultButton, Dialog, DialogFooter, DialogType, Dropdown, IDropdownOption, MessageBar, MessageBarType,
+  Checkbox, DefaultButton, Dialog, DialogFooter, DialogType, Dropdown, IDropdownOption, MessageBar, MessageBarType,
   PrimaryButton, TextField, Toggle
 } from '@fluentui/react';
 import styles from './Pages.module.scss';
 import type { SPFI } from '../sp';
 import type { ListIds } from '../setup/schema';
-import type { ISection, ITask } from '../data/types';
-import { inOrder } from '../data/checklist';
-import { ITaskDraft, blankTask, checkTask, draftFromTask, nextOrder } from '../data/taskForm';
+import type { IEmployeeType, ISection, ITask } from '../data/types';
+import { inOrder, typesInOrder, typesOf } from '../data/checklist';
+import { ITaskDraft, blankTask, checkTask, draftFromTask, nextOrder, orEveryone } from '../data/taskForm';
 import { deleteTask, saveTask } from '../data/board';
 import { explain } from '../setup/errors';
 import { COMMON } from '../strings/common';
@@ -22,20 +22,24 @@ export interface ITaskEditorProps {
   ids: ListIds;
   tasks: ITask[];
   sections: ISection[];
+  types: IEmployeeType[];
   /** The task to change. Undefined to add a new one. */
   taskId?: number;
-  onSaved: (title: string, added: boolean) => void;
+  /** With the employee types it's only for, by ID: empty for every new starter. */
+  onSaved: (title: string, added: boolean, typeIds: number[]) => void;
   onDeleted: (title: string) => void;
   onCancel: () => void;
 }
 
 /* Adding a task to the checklist, or changing or deleting one. */
-const TaskEditor: React.FC<ITaskEditorProps> = ({ sp, ids, tasks, sections, taskId, onSaved, onDeleted, onCancel }) => {
+const TaskEditor: React.FC<ITaskEditorProps> = ({
+  sp, ids, tasks, sections, types, taskId, onSaved, onDeleted, onCancel
+}) => {
   const existing = taskId === undefined ? undefined : tasks.filter(t => t.id === taskId)[0];
   const sorted = inOrder(sections);
   // A new task starts in the first section.
   const [draft, setDraft] = React.useState<ITaskDraft>(() =>
-    (existing ? draftFromTask(existing) : blankTask(tasks, sorted.length ? sorted[0].id : undefined)));
+    (existing ? draftFromTask({ ...existing, typeIds: typesOf(existing, types).map(t => t.id) }) : blankTask(tasks, sorted.length ? sorted[0].id : undefined)));
   const [busy, setBusy] = React.useState<'saving' | 'deleting' | undefined>();
   const [error, setError] = React.useState<string | undefined>();
   const [confirming, setConfirming] = React.useState(false);
@@ -64,7 +68,7 @@ const TaskEditor: React.FC<ITaskEditorProps> = ({ sp, ids, tasks, sections, task
     setError(undefined);
     try {
       await saveTask(sp, ids, draft);
-      if (alive.current) onSaved(draft.title.trim(), draft.id === undefined);
+      if (alive.current) onSaved(draft.title.trim(), draft.id === undefined, draft.typeIds);
     } catch (e) {
       if (alive.current) {
         setError(TASK_FORM.saveFailed(explain(e)));
@@ -120,6 +124,30 @@ const TaskEditor: React.FC<ITaskEditorProps> = ({ sp, ids, tasks, sections, task
           sp={sp} label={TASK_FORM.owners} hint={TASK_FORM.ownersHint}
           value={draft.owners} onChange={owners => change({ owners })} disabled={!!busy}
         />
+        {types.length > 0 && (
+          <div role="group" aria-labelledby="task-types">
+            <span className={styles.fieldLabel} id="task-types">{TASK_FORM.types}</span>
+            <div className={styles.ticks}>
+              {/* Ticked until a type is picked. Ticking it again takes the types back off. */}
+              <Checkbox
+                label={TASK_FORM.everyone} disabled={!!busy}
+                checked={!types.some(t => draft.typeIds.indexOf(t.id) > -1)}
+                onChange={() => change({ typeIds: [] })}
+              />
+              {typesInOrder(types).map(t => (
+                <Checkbox
+                  key={t.id} label={t.name} disabled={!!busy}
+                  checked={draft.typeIds.indexOf(t.id) > -1}
+                  onChange={(e, on) => {
+                    const others = draft.typeIds.filter(id => id !== t.id);
+                    change({ typeIds: on ? orEveryone(others.concat(t.id), types.map(x => x.id)) : others });
+                  }}
+                />
+              ))}
+            </div>
+            <span className={styles.hint}>{TASK_FORM.typesHint}</span>
+          </div>
+        )}
         <TextField
           label={TASK_FORM.order} description={TASK_FORM.orderHint} inputMode="numeric"
           value={draft.order} disabled={!!busy} onChange={(e, v) => change({ order: v || '' })}

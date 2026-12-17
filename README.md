@@ -32,7 +32,7 @@ so you'll need to tell people where to find the page.
    **New → App** on their own site, under **From Your Organization**.
 4. On a site all staff can open, edit a page and add the **Onboarding checklist** web
    part, which is in the web part picker's **Advanced** group. Publish the page.
-5. A site owner opens the page and clicks **Set up onboarding**. That makes five lists
+5. A site owner opens the page and clicks **Set up onboarding**. That makes six lists
    and an **Onboarding Team** group. Every list is hidden from the site contents and
    kept out of search; people use them through the page.
 
@@ -40,6 +40,7 @@ so you'll need to tell people where to find the page.
 |---|---|---|
 | Onboarding sections | `Lists/OnboardingSections` | The parts of the checklist, each with a colour and how many days before or after the first day it's due. Starts with Before they start (7 days before), First day (0), First week (7) and First month (30). Staff read; site owners and the Onboarding Team edit. |
 | Board columns | `Lists/OnboardingColumns` | The columns on every board, left to right, and which count as finished. Starts with To do, Doing and Done. Staff read; site owners and the Onboarding Team edit. |
+| Employee types | `Lists/OnboardingTypes` | The kinds of new starter a task can be only for. Starts with Full-time on-site, Part-time on-site and Remote. Staff read; site owners and the Onboarding Team edit. |
 | Onboarding tasks | `Lists/OnboardingTasks` | The checklist, each task in a section. Staff read; site owners and the Onboarding Team edit. |
 | New starters | `Lists/OnboardingStarters` | Staff read; site owners and the Onboarding Team edit. |
 | Onboarding progress | `Lists/OnboardingProgress` | Where each task sits on each new starter's board; the newest row for a task counts. Everyone sees every row, so managers can follow along; each person can change only their own. No version history. |
@@ -65,7 +66,7 @@ Removing the web part never deletes the lists or anything in them.
   how far along each one is and how many tasks are late. They can open a board but
   not move anything.
 - **The Onboarding Team and site owners** get **New starters**, **Tasks**,
-  **Sections & columns** and **Team**: add, change and archive new starters, move
+  **Employee types**, **Sections & columns** and **Team**: add, change and archive new starters, move
   tasks for them, change the checklist, set up the sections and the board's columns,
   and (site owners only) choose who is on the team. With no tasks yet, **Tasks**
   offers a starter set of 17 common ones to change to suit.
@@ -113,6 +114,19 @@ applies, their own checklist first.
   Only tasks that aren't finished can be late.
 - Deleting a column moves the tasks in it to the column on its left. Deleting a
   section leaves its tasks on the checklist with no section.
+
+## Employee types
+
+- A task is for every new starter unless you tick the employee types it's only for,
+  like Remote. Each new starter gets the tasks for their type and the tasks for
+  everyone; with no type, only the tasks for everyone. A type added later gets every
+  task that's for everyone. Ticking every type is the same as for everyone.
+- On **Tasks**, **Show** picks a type: the tasks it doesn't get are crossed out, each with
+  a button to give it to that type. Untick **Show tasks they don't get** to hide them.
+- Deleting a type switches off the tasks that were only for it, so nobody else gets
+  them by mistake.
+- Updating from a version without employee types: everything carries on as before until
+  a site owner opens the page and presses **Fix it**, which adds them.
 
 ## Good to know
 
